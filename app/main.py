@@ -42,6 +42,17 @@ class SynthesizeRequest(BaseModel):
         return v.strip()
 
 
+class SpeakerSegment(BaseModel):
+    speaker: Optional[str] = None
+    text: str = Field(..., min_length=1)
+
+
+class MultiSynthesizeRequest(BaseModel):
+    segments: list[SpeakerSegment] = Field(..., min_length=1)
+    model_id: str = Field(default=DEFAULT_MODEL)
+    language: Optional[str] = Field(default=None)
+
+
 # ---------------------------------------------------------------------------
 # API routes
 # ---------------------------------------------------------------------------
@@ -78,14 +89,39 @@ def synthesize(req: SynthesizeRequest, background_tasks: BackgroundTasks):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Synthesis failed: {exc}")
 
-    # Clean up the temp file after the response is streamed
     background_tasks.add_task(_delete_file, out_path)
-
     return FileResponse(
         path=str(out_path),
         media_type="audio/wav",
         filename="podcast.wav",
         headers={"Content-Disposition": "attachment; filename=podcast.wav"},
+    )
+
+
+@app.post("/api/synthesize/multi", summary="Synthesise multi-speaker script to WAV")
+def synthesize_multi(req: MultiSynthesizeRequest, background_tasks: BackgroundTasks):
+    """
+    Accepts a list of {speaker, text} segments and returns a single stitched
+    WAV with a 600 ms pause between each speaker turn.
+    Requires a multi-speaker model (XTTS v2 or VITS VCTK).
+    """
+    try:
+        out_path = tts_service.synthesize_multi(
+            segments=[s.model_dump() for s in req.segments],
+            model_id=req.model_id,
+            language=req.language,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Synthesis failed: {exc}")
+
+    background_tasks.add_task(_delete_file, out_path)
+    return FileResponse(
+        path=str(out_path),
+        media_type="audio/wav",
+        filename="podcast-multi.wav",
+        headers={"Content-Disposition": "attachment; filename=podcast-multi.wav"},
     )
 
 

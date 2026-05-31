@@ -89,31 +89,83 @@ class TTSService:
 
         with self._lock:
             self._ensure_model(model_id)
-            chunks = self._split_text(text)
-            segments: list[AudioSegment] = []
+            return self._synthesize_unlocked(text, speaker, language)
 
-            for chunk in chunks:
-                chunk = chunk.strip()
-                if not chunk:
+    def synthesize_multi(
+        self,
+        segments: list[dict],
+        model_id: str = DEFAULT_MODEL,
+        language: Optional[str] = None,
+    ) -> Path:
+        """
+        Synthesise a multi-speaker script and return a single stitched WAV.
+
+        *segments* is a list of dicts: [{speaker, text}, ...]
+        Each entry uses its own speaker voice; a 600 ms pause separates turns.
+        """
+        if model_id not in MODEL_CATALOGUE:
+            raise ValueError(f"Unknown model: {model_id}")
+        if not MODEL_CATALOGUE[model_id]["multi_speaker"]:
+            raise ValueError(f"Model {model_id} does not support multiple speakers.")
+
+        with self._lock:
+            self._ensure_model(model_id)
+            all_parts: list[AudioSegment] = []
+            for seg in segments:
+                speaker = seg.get("speaker") or None
+                text = (seg.get("text") or "").strip()
+                if not text:
                     continue
-                wav_path = OUTPUT_DIR / f"_chunk_{uuid.uuid4().hex}.wav"
-                try:
-                    self._synth_chunk(chunk, wav_path, speaker, language)
-                    segments.append(AudioSegment.from_wav(str(wav_path)))
-                finally:
-                    wav_path.unlink(missing_ok=True)
+                part = self._synthesize_unlocked(text, speaker, language)
+                all_parts.append(AudioSegment.from_wav(str(part)))
+                part.unlink(missing_ok=True)
 
-            if not segments:
-                raise ValueError("No audio produced – text was empty after cleaning.")
+            if not all_parts:
+                raise ValueError("No audio produced – all segments were empty.")
 
-            combined = segments[0]
-            for seg in segments[1:]:
-                # Small 300 ms pause between sentences
-                combined += AudioSegment.silent(duration=300) + seg
+            combined = all_parts[0]
+            for part in all_parts[1:]:
+                # 600 ms pause between speaker turns
+                combined += AudioSegment.silent(duration=600) + part
 
             out_path = OUTPUT_DIR / f"{uuid.uuid4().hex}.wav"
             combined.export(str(out_path), format="wav")
             return out_path
+
+    # ------------------------------------------------------------------
+    # Internal: shared synthesis logic (must be called with lock held)
+    # ------------------------------------------------------------------
+
+    def _synthesize_unlocked(
+        self,
+        text: str,
+        speaker: Optional[str],
+        language: Optional[str],
+    ) -> Path:
+        chunks = self._split_text(text)
+        segments: list[AudioSegment] = []
+
+        for chunk in chunks:
+            chunk = chunk.strip()
+            if not chunk:
+                continue
+            wav_path = OUTPUT_DIR / f"_chunk_{uuid.uuid4().hex}.wav"
+            try:
+                self._synth_chunk(chunk, wav_path, speaker, language)
+                segments.append(AudioSegment.from_wav(str(wav_path)))
+            finally:
+                wav_path.unlink(missing_ok=True)
+
+        if not segments:
+            raise ValueError("No audio produced – text was empty after cleaning.")
+
+        combined = segments[0]
+        for seg in segments[1:]:
+            combined += AudioSegment.silent(duration=300) + seg
+
+        out_path = OUTPUT_DIR / f"{uuid.uuid4().hex}.wav"
+        combined.export(str(out_path), format="wav")
+        return out_path
 
     # ------------------------------------------------------------------
     # Internal helpers

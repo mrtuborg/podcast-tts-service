@@ -14,8 +14,18 @@
     <p>Powered by <a href="https://github.com/coqui-ai/TTS" style="color:#a78bfa" target="_blank">Coqui TTS</a> &mdash; turn any text into natural-sounding speech</p>
   </header>
 
-  <!-- ── Input card ───────────────────────────────────────────────── -->
-  <div class="card">
+  <!-- ── Mode tabs ────────────────────────────────────────────────── -->
+  <div class="card" style="padding: 0; overflow: hidden; max-width:760px; width:100%">
+    <div class="tabs">
+      <button class="tab active" data-tab="single">🎤 Single Voice</button>
+      <button class="tab" data-tab="multi">🎙️🎙️ Dual Voice</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- SINGLE VOICE TAB                                              -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div id="tab-single" class="tab-panel card">
     <label for="text-input">Your Script</label>
     <textarea id="text-input" placeholder="Paste your podcast script here…" maxlength="5000"></textarea>
     <div class="char-count"><span id="char-used">0</span> / 5000 characters</div>
@@ -43,6 +53,46 @@
       <span id="btn-label">🎙️ Generate Audio</span>
     </button>
     <div id="status"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- DUAL VOICE TAB                                                -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div id="tab-multi" class="tab-panel card" style="display:none">
+    <p class="hint">Write your script using <code>[Host]</code> and <code>[Guest]</code> tags to switch voices. Example:<br>
+      <em>[Host] Good morning! [Guest] Good morning, great to be here!</em>
+    </p>
+
+    <label for="multi-text" style="margin-top:1rem">Script with speaker tags</label>
+    <textarea id="multi-text" placeholder="[Host] Good morning and welcome back to Sunrise FM!&#10;[Guest] Thanks for having me, really excited to be here today." style="min-height:200px"></textarea>
+
+    <div class="row" style="margin-top:1rem">
+      <div>
+        <label for="multi-model">TTS Model</label>
+        <select id="multi-model"><option value="">Loading…</option></select>
+      </div>
+      <div>
+        <label for="multi-lang">Language</label>
+        <select id="multi-lang"><option value="en">English</option></select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:1rem">
+      <div>
+        <label for="host-voice">🎤 Host voice</label>
+        <select id="host-voice"><option value="">Default</option></select>
+      </div>
+      <div>
+        <label for="guest-voice">🎤 Guest voice</label>
+        <select id="guest-voice"><option value="">Default</option></select>
+      </div>
+    </div>
+
+    <button id="multi-synth-btn" disabled>
+      <span class="spinner" id="multi-spinner"></span>
+      <span id="multi-btn-label">🎙️ Generate Dual-Voice Audio</span>
+    </button>
+    <div id="multi-status"></div>
   </div>
 
   <!-- ── Player card ──────────────────────────────────────────────── -->

@@ -179,3 +179,49 @@ footer {
   text-align: center;
 }
 footer a { color: var(--accent2); text-decoration: none; }
+
+/* ── tabs ─────────────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+}
+.tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--border);
+  color: var(--muted);
+  font-size: .92rem;
+  font-weight: 600;
+  padding: .85rem 1rem;
+  cursor: pointer;
+  border-radius: 0;
+  margin-top: 0;
+  transition: color .2s, border-color .2s;
+  -webkit-text-fill-color: var(--muted);
+  background-image: none;
+}
+.tab:hover { color: var(--text); -webkit-text-fill-color: var(--text); }
+.tab.active {
+  color: var(--accent2);
+  -webkit-text-fill-color: var(--accent2);
+  border-bottom-color: var(--accent2);
+}
+
+/* ── hint text ────────────────────────────────────────────────────── */
+.hint {
+  font-size: .85rem;
+  color: var(--muted);
+  line-height: 1.6;
+  background: rgba(108,99,255,.07);
+  border-left: 3px solid var(--accent);
+  padding: .6rem .9rem;
+  border-radius: 0 6px 6px 0;
+}
+.hint code {
+  background: rgba(255,255,255,.08);
+  padding: .1em .35em;
+  border-radius: 4px;
+  font-size: .82rem;
+  color: var(--accent2);
+}
+
