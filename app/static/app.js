@@ -105,15 +105,16 @@ function onMultiModelChange() {
     .map(l => `<option value="${l}">${languageLabel(l)}</option>`).join('');
   multiLang.disabled = !model.multi_lingual;
 
+  const speakers = model.speakers || [];
   const speakerOptions = '<option value="">Default</option>' +
-    (model.speakers || []).map(s => `<option value="${s}">${s}</option>`).join('');
+    speakers.map(s => `<option value="${s}">${s}</option>`).join('');
   hostVoice.innerHTML = speakerOptions;
   guestVoice.innerHTML = speakerOptions;
 
-  // Pick different defaults so they sound distinct
-  if (model.speakers && model.speakers.length >= 2) {
-    hostVoice.value  = model.speakers[0];
-    guestVoice.value = model.speakers[1];
+  // Pick two distinct default voices so they sound different
+  if (speakers.length >= 2) {
+    hostVoice.value  = speakers[0];
+    guestVoice.value = speakers[1];
   }
 }
 multiModel.addEventListener('change', onMultiModelChange);
@@ -234,10 +235,10 @@ function showAudio(blob, filename) {
 }
 
 function setBusy(btn, spin, label, busy, busyText) {
+  if (busy) label.dataset.original = label.textContent;
   btn.disabled = busy;
   spin.classList.toggle('active', busy);
-  label.textContent = busy ? busyText : label.dataset.default || label.textContent;
-  if (!busy && label.dataset.default) label.textContent = label.dataset.default;
+  label.textContent = busy ? busyText : (label.dataset.original || label.textContent);
 }
 
 function updateSynthBtn() {

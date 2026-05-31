@@ -29,12 +29,19 @@ MODEL_CATALOGUE: dict[str, dict] = {
         "multi_speaker": False,
         "multi_lingual": False,
         "languages": ["en"],
+        "speakers": [],
     },
     "tts_models/en/vctk/vits": {
         "label": "VITS VCTK (English, multi-speaker)",
         "multi_speaker": True,
         "multi_lingual": False,
         "languages": ["en"],
+        # First 30 VCTK speakers for quick selection; full list loads after first synthesis
+        "speakers": [
+            "p225","p226","p227","p228","p229","p230","p231","p232","p233","p234",
+            "p236","p237","p238","p239","p240","p241","p243","p244","p245","p246",
+            "p247","p248","p249","p250","p251","p252","p253","p254","p255","p256",
+        ],
     },
     "tts_models/multilingual/multi-dataset/xtts_v2": {
         "label": "XTTS v2 (multilingual, best quality)",
@@ -43,6 +50,20 @@ MODEL_CATALOGUE: dict[str, dict] = {
         "languages": [
             "en", "es", "fr", "de", "it", "pt", "pl", "tr",
             "ru", "nl", "cs", "ar", "zh-cn", "ja", "hu", "ko",
+        ],
+        # Built-in XTTS v2 speakers (stable across versions)
+        "speakers": [
+            "Claribel Dervla", "Daisy Studious", "Gracie Wise", "Tammie Ema",
+            "Alison Dietlinde", "Ana Florence", "Annmarie Nele", "Asya Anara",
+            "Brenda Stern", "Gitta Nikolina", "Henriette Usha", "Sofia Hellen",
+            "Tammy Grit", "Tanja Adelina", "Vjollca Johnnie",
+            "Andrew Chipper", "Badr Odhiambo", "Dionisio Schuyler", "Royston Min",
+            "Viktor Eka", "Abrahan Mack", "Adde Michal", "Baldur Sanjin",
+            "Craig Gutsy", "Damien Black", "Gilberto Mathias", "Ilkin Urbano",
+            "Kazuhiko Atallah", "Ludvig Milivoj", "Suad Qasim", "Torcull Diarmuid",
+            "Viktor Menelaos", "Zacharie Aimilios", "Nova Hogarth", "Maja Ruoho",
+            "Uta Obando", "Lidiya Georgieva", "Chandra MacFarland", "Szofi Granger",
+            "Camilla Holmström", "Lilya Stainthorpe", "Zofija Kendrick",
         ],
     },
 }
