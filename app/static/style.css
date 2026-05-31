@@ -1,0 +1,181 @@
+/* ── reset & base ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0f1117;
+  --surface:  #1a1d27;
+  --border:   #2e3147;
+  --accent:   #6c63ff;
+  --accent2:  #a78bfa;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --success:  #34d399;
+  --error:    #f87171;
+  --radius:   12px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem 4rem;
+}
+
+/* ── header ───────────────────────────────────────────────────────── */
+header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+header h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+header p {
+  color: var(--muted);
+  margin-top: .4rem;
+  font-size: .95rem;
+}
+
+/* ── card ─────────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  width: 100%;
+  max-width: 760px;
+}
+.card + .card { margin-top: 1.25rem; }
+
+/* ── form elements ────────────────────────────────────────────────── */
+label {
+  display: block;
+  font-size: .8rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .45rem;
+}
+
+textarea, select, input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: .95rem;
+  padding: .65rem .85rem;
+  outline: none;
+  transition: border-color .2s;
+}
+textarea:focus, select:focus, input:focus {
+  border-color: var(--accent);
+}
+textarea {
+  resize: vertical;
+  min-height: 160px;
+  line-height: 1.6;
+}
+select { cursor: pointer; }
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.char-count {
+  text-align: right;
+  font-size: .78rem;
+  color: var(--muted);
+  margin-top: .3rem;
+}
+.char-count.warn { color: var(--error); }
+
+/* ── button ───────────────────────────────────────────────────────── */
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: .75rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .2s, transform .1s;
+  margin-top: 1.25rem;
+  width: 100%;
+  justify-content: center;
+}
+button:hover:not(:disabled) { opacity: .9; transform: translateY(-1px); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── status bar ───────────────────────────────────────────────────── */
+#status {
+  display: none;
+  margin-top: 1rem;
+  padding: .65rem 1rem;
+  border-radius: 8px;
+  font-size: .88rem;
+  font-weight: 500;
+}
+#status.info    { background: rgba(108,99,255,.15); color: var(--accent2); display: block; }
+#status.success { background: rgba(52,211,153,.12); color: var(--success);  display: block; }
+#status.error   { background: rgba(248,113,113,.12);color: var(--error);    display: block; }
+
+/* ── spinner ──────────────────────────────────────────────────────── */
+.spinner {
+  width: 18px; height: 18px;
+  border: 3px solid rgba(255,255,255,.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: none;
+}
+.spinner.active { display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── audio player ─────────────────────────────────────────────────── */
+#player-card { display: none; }
+#player-card.visible { display: block; }
+
+audio {
+  width: 100%;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  accent-color: var(--accent);
+}
+
+.dl-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: .88rem;
+  padding: .55rem 1.2rem;
+  margin-top: 0;
+  width: auto;
+}
+.dl-btn:hover { background: var(--border); }
+
+/* ── footer ───────────────────────────────────────────────────────── */
+footer {
+  margin-top: 2.5rem;
+  color: var(--muted);
+  font-size: .78rem;
+  text-align: center;
+}
+footer a { color: var(--accent2); text-decoration: none; }

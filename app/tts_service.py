@@ -1,0 +1,185 @@
+"""
+tts_service.py – thin wrapper around Coqui TTS.
+
+Keeps one model loaded at a time behind a threading.Lock so concurrent
+requests don't thrash RAM. Text is split into sentences and synthesised
+chunk-by-chunk, then concatenated with pydub.
+"""
+from __future__ import annotations
+
+import os
+import threading
+import uuid
+from pathlib import Path
+from typing import Optional
+
+import nltk
+import numpy as np
+from pydub import AudioSegment
+
+OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", "/app/output"))
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# ---------------------------------------------------------------------------
+# Catalogue of supported models with their capability flags
+# ---------------------------------------------------------------------------
+MODEL_CATALOGUE: dict[str, dict] = {
+    "tts_models/en/ljspeech/tacotron2-DDC": {
+        "label": "Tacotron2-DDC (English, single-speaker)",
+        "multi_speaker": False,
+        "multi_lingual": False,
+        "languages": ["en"],
+    },
+    "tts_models/en/vctk/vits": {
+        "label": "VITS VCTK (English, multi-speaker)",
+        "multi_speaker": True,
+        "multi_lingual": False,
+        "languages": ["en"],
+    },
+    "tts_models/multilingual/multi-dataset/xtts_v2": {
+        "label": "XTTS v2 (multilingual, best quality)",
+        "multi_speaker": True,
+        "multi_lingual": True,
+        "languages": [
+            "en", "es", "fr", "de", "it", "pt", "pl", "tr",
+            "ru", "nl", "cs", "ar", "zh-cn", "ja", "hu", "ko",
+        ],
+    },
+}
+
+DEFAULT_MODEL = "tts_models/multilingual/multi-dataset/xtts_v2"
+
+
+class TTSService:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._current_model_id: Optional[str] = None
+        self._tts = None
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def list_models(self) -> list[dict]:
+        return [
+            {"id": k, **v}
+            for k, v in MODEL_CATALOGUE.items()
+        ]
+
+    def model_info(self, model_id: str) -> dict:
+        if model_id not in MODEL_CATALOGUE:
+            raise ValueError(f"Unknown model: {model_id}")
+        info = dict(MODEL_CATALOGUE[model_id])
+        # Add live speaker list when model is already loaded
+        if self._current_model_id == model_id and self._tts is not None:
+            if info["multi_speaker"] and hasattr(self._tts, "speakers"):
+                info["speakers"] = self._tts.speakers or []
+        return {"id": model_id, **info}
+
+    def synthesize(
+        self,
+        text: str,
+        model_id: str = DEFAULT_MODEL,
+        speaker: Optional[str] = None,
+        language: Optional[str] = None,
+    ) -> Path:
+        """Synthesise *text* and return the path to the output WAV file."""
+        if model_id not in MODEL_CATALOGUE:
+            raise ValueError(f"Unknown model: {model_id}")
+
+        with self._lock:
+            self._ensure_model(model_id)
+            chunks = self._split_text(text)
+            segments: list[AudioSegment] = []
+
+            for chunk in chunks:
+                chunk = chunk.strip()
+                if not chunk:
+                    continue
+                wav_path = OUTPUT_DIR / f"_chunk_{uuid.uuid4().hex}.wav"
+                try:
+                    self._synth_chunk(chunk, wav_path, speaker, language)
+                    segments.append(AudioSegment.from_wav(str(wav_path)))
+                finally:
+                    wav_path.unlink(missing_ok=True)
+
+            if not segments:
+                raise ValueError("No audio produced – text was empty after cleaning.")
+
+            combined = segments[0]
+            for seg in segments[1:]:
+                # Small 300 ms pause between sentences
+                combined += AudioSegment.silent(duration=300) + seg
+
+            out_path = OUTPUT_DIR / f"{uuid.uuid4().hex}.wav"
+            combined.export(str(out_path), format="wav")
+            return out_path
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _ensure_model(self, model_id: str) -> None:
+        if self._current_model_id == model_id:
+            return
+        from TTS.api import TTS  # lazy import – heavy
+
+        self._tts = TTS(model_name=model_id, progress_bar=False)
+        self._current_model_id = model_id
+
+    def _synth_chunk(
+        self,
+        text: str,
+        out_path: Path,
+        speaker: Optional[str],
+        language: Optional[str],
+    ) -> None:
+        info = MODEL_CATALOGUE[self._current_model_id]
+        kwargs: dict = {}
+        if info["multi_speaker"] and speaker:
+            kwargs["speaker"] = speaker
+        if info["multi_lingual"] and language:
+            kwargs["language"] = language
+        elif info["multi_lingual"]:
+            # Default to English when no language specified
+            kwargs["language"] = "en"
+        self._tts.tts_to_file(text=text, file_path=str(out_path), **kwargs)
+
+    @staticmethod
+    def _split_text(text: str, max_chars: int = 250) -> list[str]:
+        """Split text into sentence-sized chunks ≤ max_chars each."""
+        try:
+            sentences = nltk.sent_tokenize(text)
+        except LookupError:
+            nltk.download("punkt")
+            nltk.download("punkt_tab")
+            sentences = nltk.sent_tokenize(text)
+
+        chunks: list[str] = []
+        current = ""
+        for sent in sentences:
+            if len(current) + len(sent) + 1 <= max_chars:
+                current = (current + " " + sent).strip()
+            else:
+                if current:
+                    chunks.append(current)
+                # If a single sentence exceeds max_chars, split by words
+                if len(sent) > max_chars:
+                    words = sent.split()
+                    current = ""
+                    for word in words:
+                        if len(current) + len(word) + 1 <= max_chars:
+                            current = (current + " " + word).strip()
+                        else:
+                            if current:
+                                chunks.append(current)
+                            current = word
+                else:
+                    current = sent
+        if current:
+            chunks.append(current)
+        return chunks
+
+
+# Module-level singleton
+tts_service = TTSService()

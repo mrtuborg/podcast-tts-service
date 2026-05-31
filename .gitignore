@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+.venv/
+venv/
+
+# Generated audio output
+output/
+*.wav
+*.mp3
+
+# Downloaded TTS models (large binary files)
+models/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Docker
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp

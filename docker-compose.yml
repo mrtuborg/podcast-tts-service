@@ -1,0 +1,27 @@
+version: "3.9"
+
+services:
+  podcast-tts:
+    build: .
+    container_name: podcast-tts
+    ports:
+      - "7860:7860"
+    environment:
+      # Point all model caches inside the container so the named volume captures them
+      - HF_HOME=/app/models/huggingface
+      - TORCH_HOME=/app/models/torch
+      - TTS_HOME=/app/models/tts
+      # CPU-only – no GPU required on macOS
+      - COQUI_TOS_AGREED=1
+    volumes:
+      - tts_models:/app/models
+      - tts_output:/app/output
+    restart: unless-stopped
+    # Limit memory to avoid runaway synthesis on large texts
+    mem_limit: 6g
+
+volumes:
+  tts_models:
+    driver: local
+  tts_output:
+    driver: local

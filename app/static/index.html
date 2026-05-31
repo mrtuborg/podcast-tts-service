@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Podcast TTS Service</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>🎙️ Podcast TTS Service</h1>
+    <p>Powered by <a href="https://github.com/coqui-ai/TTS" style="color:#a78bfa" target="_blank">Coqui TTS</a> &mdash; turn any text into natural-sounding speech</p>
+  </header>
+
+  <!-- ── Input card ───────────────────────────────────────────────── -->
+  <div class="card">
+    <label for="text-input">Your Script</label>
+    <textarea id="text-input" placeholder="Paste your podcast script here…" maxlength="5000"></textarea>
+    <div class="char-count"><span id="char-used">0</span> / 5000 characters</div>
+
+    <div class="row">
+      <div>
+        <label for="model-select">TTS Model</label>
+        <select id="model-select"><option value="">Loading models…</option></select>
+      </div>
+      <div>
+        <label for="lang-select">Language</label>
+        <select id="lang-select"><option value="en">English</option></select>
+      </div>
+    </div>
+
+    <div id="speaker-row" class="row" style="display:none">
+      <div>
+        <label for="speaker-select">Speaker / Voice</label>
+        <select id="speaker-select"><option value="">Default</option></select>
+      </div>
+    </div>
+
+    <button id="synth-btn" disabled>
+      <span class="spinner" id="spinner"></span>
+      <span id="btn-label">🎙️ Generate Audio</span>
+    </button>
+    <div id="status"></div>
+  </div>
+
+  <!-- ── Player card ──────────────────────────────────────────────── -->
+  <div class="card" id="player-card">
+    <label>Generated Audio</label>
+    <audio id="audio-player" controls></audio>
+    <button class="dl-btn" id="dl-btn">⬇ Download WAV</button>
+  </div>
+
+  <footer>
+    Podcast TTS Service &mdash; <a href="https://github.com/mrtuborg/podcast-tts-service" target="_blank">GitHub</a>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
